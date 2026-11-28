@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAI TỒ TTS — AI Vietnamese Voice Studio</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5fe;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-2: #7c3aed;
+      --gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--gradient); color: #fff;
+      display: grid; place-items: center; font-size: 20px;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+    }
+    .brand-title {
+      font-size: 18px; font-weight: 800; letter-spacing: 0.3px;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
+    .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-btn {
+      border: 1px solid transparent; background: transparent; color: var(--text-muted);
+      padding: 8px 13px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: 0.2s;
+    }
+    .nav-btn:hover { background: var(--surface-soft); color: var(--primary); }
+    .nav-btn.active {
+      background: var(--gradient); color: #fff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+
+    .container { max-width: 1160px; margin: 24px auto 48px; padding: 0 20px; }
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+      box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .card-title {
+      font-size: 16px; font-weight: 700; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 4px 10px;
+      border-radius: 999px; background: var(--surface-soft); color: var(--primary);
+    }
+    .badge.warn { background: #fef3c7; color: #b45309; }
+    .badge.ok { background: #d1fae5; color: #047857; }
+
+    textarea, input[type="text"], input[type="url"], select {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-family: inherit; font-size: 14px;
+      color: var(--text); background: #fff; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    textarea.main-input { min-height: 240px; resize: vertical; line-height: 1.65; font-size: 15px; }
+
+    .meta-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; font-size: 13px; color: var(--text-muted);
+      flex-wrap: wrap; gap: 8px;
+    }
+    .control-group { margin-bottom: 16px; }
+    .control-label {
+      display: flex; justify-content: space-between;
+      font-size: 13px; font-weight: 600; margin-bottom: 6px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: 0.2s; text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--surface-soft); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--gradient); color: #fff; border: none;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.94; color: #fff; transform: translateY(-1px); }
+    .btn-lg { width: 100%; padding: 14px 20px; font-size: 16px; border-radius: 12px; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn-danger { color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover:not(:disabled) { background: #fef2f2; border-color: var(--danger); color: var(--danger); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .progress-box {
+      display: none; margin-top: 14px; padding: 12px 14px;
+      background: var(--surface-soft); border-radius: 10px; border: 1px solid #dbe4ff;
+    }
+    .progress-box.show { display: block; }
+    .progress-bar-bg { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-bar-fill { height: 100%; width: 0%; background: var(--gradient); transition: width 0.25s ease; }
+
+    .player-card {
+      background: linear-gradient(135deg, #f8faff 0%, #f3f0ff 100%);
+      border: 1px solid #ddd6fe;
+    }
+    .player-meta {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px; margin: 12px 0; font-size: 13px;
+    }
+    .player-meta div { background: #fff; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); }
+    .player-meta span { display: block; font-size: 11px; color: var(--text-muted); }
+    .player-meta strong { font-size: 13px; }
+
+    .chunk-item, .batch-item, .history-item {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-bottom: 10px; background: #fff;
+    }
+    .batch-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; font-size: 13px; font-weight: 700;
+    }
+    .batch-item textarea { min-height: 76px; font-size: 14px; }
+
+    /* SRT Dropzone & List */
+    .dropzone {
+      border: 2px dashed #c7d2fe;
+      background: #f8faff;
+      border-radius: 14px;
+      padding: 26px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-bottom: 16px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--surface-soft);
+    }
+    .srt-list {
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .srt-row {
+      display: grid;
+      grid-template-columns: 54px 175px 1fr 42px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fff;
+      font-size: 13px;
+    }
+    @media (max-width: 720px) {
+      .srt-row { grid-template-columns: 1fr; }
+    }
+    .srt-time {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--surface-soft);
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .srt-row input[type="text"] { padding: 7px 10px; font-size: 13px; }
+
+    .hero {
+      background: var(--gradient); color: #fff; border-radius: 18px;
+      padding: 36px 28px; margin-bottom: 22px;
+      box-shadow: 0 14px 32px rgba(79, 70, 229, 0.24);
+    }
+    .hero h1 { font-size: 28px; margin-bottom: 10px; }
+    .hero p { opacity: 0.94; max-width: 680px; margin-bottom: 20px; font-size: 15px; }
+    .hero .btn-white { background: #fff; color: var(--primary); border: none; font-weight: 700; padding: 12px 22px; font-size: 15px; }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
+    .feature-box { padding: 16px; border-radius: 12px; border: 1px solid var(--border); background: #fafbff; }
+    .feature-box h4 { margin-bottom: 6px; font-size: 15px; }
+    .feature-box p { font-size: 13px; color: var(--text-muted); }
+
+    .notice {
+      padding: 12px 14px; border-radius: 10px; background: #eff6ff;
+      border: 1px solid #bfdbfe; color: #1e40af; font-size: 13px; margin-bottom: 14px;
+    }
+    .notice.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .notice.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; place-items: center; z-index: 100; padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: #fff; max-width: 500px; width: 100%; border-radius: 14px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+    .modal h3 { margin-bottom: 8px; }
+    .modal pre {
+      display: none; margin-top: 10px; background: #0f172a; color: #e2e8f0;
+      padding: 10px; border-radius: 8px; font-size: 12px;
+      overflow-x: auto; white-space: pre-wrap;
+    }
+    .modal pre.show { display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🎙️</div>
+        <div>
+          <div class="brand-title">KAI TỒ TTS</div>
+          <div class="brand-sub">AI Vietnamese Voice Studio</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="studio">🎙️ Tạo giọng</button>
+        <button class="nav-btn" data-tab="srt">🎬 Đọc file SRT</button>
+        <button class="nav-btn" data-tab="batch">📑 Nhiều đoạn</button>
+        <button class="nav-btn" data-tab="history">📚 Lịch sử</button>
+        <button class="nav-btn" data-tab="download">⬇️ Tải App</button>
+        <button class="nav-btn" data-tab="settings">⚙️ Cài đặt</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice" id="engineBanner">Đang kiểm tra kết nối tới VieNeu-TTS trên máy tính...</div>
+
+    <!-- TAB 1: STUDIO -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>📝 Nhập nội dung</span>
+              <div class="btn-row">
+                <input type="file" id="studioFileInput" accept=".srt,.txt" hidden />
+                <button class="btn btn-sm" id="btnImportTextFile">📂 Nạp file .TXT / .SRT</button>
+                <span class="badge" id="charCounter">0 / 10.000 ký tự</span>
+              </div>
+            </div>
+            <input type="text" id="scriptTitle" placeholder="Tiêu đề (không bắt buộc — dùng để đặt tên file khi tải xuống)..." style="margin-bottom: 10px;" />
+            <textarea id="mainText" class="main-input" placeholder="Nhập nội dung tiếng Việt cần chuyển thành giọng nói..."></textarea>
+            <div class="meta-row">
+              <span>Tự động chia đoạn thông minh khi văn bản dài (không cắt giữa từ).</span>
+              <div class="btn-row">
+                <button class="btn btn-sm" id="btnPreviewChunks">✂️ Xem chia đoạn</button>
+                <button class="btn btn-sm" id="btnSendToBatch">📑 Đưa sang Nhiều đoạn</button>
+                <button class="btn btn-sm btn-danger" id="btnClearText">Xóa chữ</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="chunksCard" style="display:none;">
+            <div class="card-title">
+              <span>✂️ Danh sách đoạn đã chia thông minh</span>
+              <button class="btn btn-sm" id="btnCloseChunks">Đóng</button>
+            </div>
+            <div id="chunksList"></div>
+          </div>
+
+          <div class="card player-card">
+            <div class="card-title">
+              <span>🎧 Kết quả</span>
+              <span class="badge ok" id="playerState">Sẵn sàng</span>
+            </div>
+            <div class="player-meta">
+              <div><span>Giọng</span><strong id="metaVoice">—</strong></div>
+              <div><span>Tốc độ</span><strong id="metaSpeed">1.0x</strong></div>
+              <div><span>Thời lượng</span><strong id="metaDuration">—</strong></div>
+              <div><span>Định dạng</span><strong id="metaFormat">—</strong></div>
+            </div>
+
+            <audio id="localAudioPlayer" controls style="width:100%; display:none; margin-bottom:12px;"></audio>
+
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btnPlay">▶ Play</button>
+              <button class="btn" id="btnPause">⏸ Pause</button>
+              <button class="btn" id="btnStop">⏹ Stop</button>
+              <button class="btn" id="btnExportMp3">💾 Xuất MP3</button>
+              <button class="btn" id="btnExportWav">💾 Xuất WAV</button>
+            </div>
+
+            <div class="progress-box" id="progressBox">
+              <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+                <span id="progressText">Đang xử lý...</span>
+                <span id="progressPercent">0%</span>
+              </div>
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressFill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>🎙️ Chọn giọng</span>
+              <button class="btn btn-sm" id="btnReloadVoices">↻ Tải lại</button>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="voiceSelect">Danh sách giọng VieNeu-TTS thực tế</label>
+              <select id="voiceSelect"></select>
+              <label id="showAllWrap" style="display:none; align-items:center; gap:8px; margin-top:8px; font-size:13px; color:var(--text-muted); cursor:pointer;">
+                <input type="checkbox" id="showAllVoices" />
+                Hiện thêm giọng ngôn ngữ khác của trình duyệt
+              </label>
+            </div>
+
+            <div class="btn-row" style="margin-bottom: 16px;">
+              <button class="btn btn-sm" id="btnTestVoice" style="width:100%;">▶ Nghe thử giọng này</button>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Tốc độ</span>
+                <strong id="speedValue">1.0x</strong>
+              </div>
+              <input type="range" id="speedRange" min="0.5" max="2.0" step="0.1" value="1.0" />
+              <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
+                <span>0.5x</span><span>1.0x</span><span>1.5x</span><span>2.0x</span>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Âm lượng nghe thử</span>
+                <strong id="volumeValue">100%</strong>
+              </div>
+              <input type="range" id="volumeRange" min="0" max="1" step="0.05" value="1" />
+            </div>
+
+            <button class="btn btn-primary btn-lg" id="btnGenerate">🎙️ TẠO GIỌNG</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>💡 Mẹo sử dụng</span></div>
+            <p style="font-size:13px; color:var(--text-muted); line-height:1.7;">
+              • Muốn đọc file phụ đề <code>.srt</code> khớp giờ ghép CapCut, bấm sang tab <strong>🎬 Đọc file SRT</strong> ở trên.<br />
+              • Toàn bộ văn bản xử lý <strong>100% cục bộ trên máy bạn</strong>.<br />
+              • Kịch bản dài được tự động chia câu thông minh không cắt giữa từ.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SRT READER -->
+    <section id="tab-srt" class="tab-panel">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>🎬 Đọc file phụ đề (.SRT)</span>
+              <span class="badge" id="srtSummaryBadge">Chưa chọn file</span>
+            </div>
+
+            <input type="file" id="srtFileInput" accept=".srt" hidden />
+            <div class="dropzone" id="srtDropzone">
+              <div style="font-size:32px; margin-bottom:6px;">📂</div>
+              <div style="font-weight:700; margin-bottom:4px;">Bấm để chọn file .SRT hoặc kéo thả vào đây</div>
+              <div style="font-size:13px; color:var(--text-muted);">Hỗ trợ file SRT từ CapCut, Whisper, hoặc bản dịch phụ đề tiếng Việt</div>
+            </div>
+
+            <div id="srtEditorWrap" style="display:none;">
+              <div class="card-title" style="margin-bottom:10px;">
+                <span style="font-size:14px;">Danh sách câu phụ đề (bạn có thể sửa chữ trực tiếp trước khi đọc)</span>
+                <div class="btn-row">
+                  <button class="btn btn-sm" id="btnSrtToStudio">📝 Chuyển chữ sang Studio</button>
+                  <button class="btn btn-sm btn-danger" id="btnClearSrt">Xóa file</button>
+                </div>
+              </div>
+              <div class="srt-list" id="srtList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title"><span>⚙️ Tùy chọn đọc SRT</span></div>
+
+            <div class="control-group">
+              <div class="control-label"><span>Giọng đang dùng</span><strong id="srtCurrentVoice">—</strong></div>
+              <div style="font-size:12px; color:var(--text-muted);">Đổi giọng & tốc độ gốc ở tab <strong>🎙️ Tạo giọng</strong>.</div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="srtMode">Chế độ ghép thời gian</label>
+              <select id="srtMode">
+                <option value="sync" selected>🎯 Khớp đúng mốc thời gian .SRT (dùng ghép video / CapCut)</option>
+                <option value="continuous">📖 Đọc nối tiếp bỏ mốc giờ (dùng làm audio truyện)</option>
+              </select>
+            </div>
+
+            <div class="control-group" id="srtAutoFitWrap">
+              <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; cursor:pointer;">
+                <input type="checkbox" id="srtAutoFit" checked style="margin-top:3px;" />
+                <span><strong>Tự tăng tốc nhẹ (tối đa 1.65x)</strong> nếu câu đọc dài hơn khung thời gian phụ đề để không bị lệch câu sau.</span>
+              </label>
+            </div>
+
+            <div class="control-group" id="srtPauseWrap" style="display:none;">
+              <label class="control-label" for="srtPause">Khoảng nghỉ giữa các câu</label>
+              <select id="srtPause">
+                <option value="0">0 giây</option>
+                <option value="0.2">0.2 giây</option>
+                <option value="0.3" selected>0.3 giây</option>
+                <option value="0.5">0.5 giây</option>
+                <option value="1">1 giây</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="srtFormat">Định dạng file xuất</label>
+              <select id="srtFormat">
+                <option value="mp3" selected>MP3 (Nhẹ, tiện ghép CapCut)</option>
+                <option value="wav">WAV (Âm thanh gốc không nén)</option>
+              </select>
+            </div>
+
+            <div class="btn-row" style="margin-bottom:10px;">
+              <button class="btn btn-primary btn-lg" id="btnRunSrt">🎙️ TẠO AUDIO TỪ FILE SRT</button>
+              <button class="btn btn-danger" id="btnCancelSrt" style="display:none; width:100%;">⏹ Hủy tiến trình</button>
+            </div>
+
+            <div class="progress-box" id="srtProgressBox">
+              <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:600;">
+                <span id="srtProgressText">Đang chuẩn bị...</span>
+                <span id="srtProgressPercent">0%</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="srtProgressLine"></div>
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="srtProgressFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card player-card" id="srtResultCard" style="display:none;">
+            <div class="card-title">
+              <span>🎧 File audio SRT hoàn chỉnh</span>
+              <span class="badge ok" id="srtResultBadge">Hoàn tất</span>
+            </div>
+            <audio id="srtAudioPlayer" controls style="width:100%; margin-bottom:12px;"></audio>
+            <button class="btn btn-primary" id="btnDownloadSrtAudio" style="width:100%;">💾 Tải file audio xuống</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BATCH -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>📑 Chế độ nhiều đoạn & Ghép audio</span>
+          <span class="badge" id="batchStatus">0 đoạn</span>
+        </div>
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button class="btn btn-primary" id="btnBatchRun">🎙️ Tạo tất cả & Ghép file</button>
+          <button class="btn" id="btnBatchStop">⏹ Dừng</button>
+          <button class="btn" id="btnAddBatch">+ Thêm đoạn</button>
+          <div style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+            <label for="pauseSelect" style="font-size:13px; font-weight:600;">Khoảng nghỉ giữa các đoạn:</label>
+            <select id="pauseSelect" style="width:auto; padding:8px 12px;">
+              <option value="0">0 giây</option>
+              <option value="0.2">0.2 giây</option>
+              <option value="0.5" selected>0.5 giây</option>
+              <option value="1">1 giây</option>
+              <option value="2">2 giây</option>
+            </select>
+          </div>
+        </div>
+        <div id="batchContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>📚 Lịch sử tạo giọng (Lưu cục bộ)</span>
+          <button class="btn btn-sm btn-danger" id="btnClearHistory">Xóa tất cả</button>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: DOWNLOAD -->
+    <section id="tab-download" class="tab-panel">
+      <div class="hero">
+        <span class="badge" style="background:rgba(255,255,255,0.2); color:#fff; margin-bottom:12px;">Phiên bản v1.0.0 • Windows 10/11 (x64)</span>
+        <h1>KAI TỒ TTS — Phần mềm tạo giọng AI tiếng Việt Offline</h1>
+        <p>
+          Một ứng dụng sử dụng công nghệ VieNeu-TTS dành cho người làm video, audio truyện, review TikTok & YouTube.
+          Chạy hoàn toàn trên máy tính cá nhân — riêng tư, không gửi nội dung lên server.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-white" href="https://github.com/" target="_blank" rel="noopener">⬇️ TẢI KAI TỒ TTS (GitHub Releases)</a>
+          <button class="btn" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.35);" onclick="switchTab('studio')">🎙️ Mở Studio ngay</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>✨ Tính năng nổi bật</span></div>
+        <div class="feature-grid">
+          <div class="feature-box">
+            <h4>🎙️ Giọng tiếng Việt tự nhiên</h4>
+            <p>Sử dụng công nghệ VieNeu-TTS chạy cục bộ với danh sách giọng chuẩn tự động cập nhật.</p>
+          </div>
+          <div class="feature-box">
+            <h4>🎬 Đọc file .SRT khớp timeline</h4>
+            <p>Nhập trực tiếp file phụ đề từ CapCut/Whisper và xuất ra file MP3 khớp thời gian từng câu.</p>
+          </div>
+          <div class="feature-box">
+            <h4>✂️ Chia đoạn & Ghép MP3/WAV</h4>
+            <p>Hỗ trợ kịch bản dài, tự động chia theo câu và ghép lại kèm khoảng nghỉ 0s – 2s.</p>
+          </div>
+          <div class="feature-box">
+            <h4>🔒 100% Riêng tư & Offline</h4>
+            <p>Không thu thập dữ liệu, không quảng cáo, hoạt động hoàn toàn trên máy của bạn.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SETTINGS & LICENSE -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>⚙️ Cài đặt</span></div>
+          <div class="control-group">
+            <label class="control-label" for="engineMode">Chế độ xử lý giọng</label>
+            <select id="engineMode">
+              <option value="local">VieNeu-TTS Local (Chạy trên máy tính — Giọng AI thật, tải MP3/WAV)</option>
+              <option value="browser">Trình duyệt (Dự phòng khi không bật máy tính)</option>
+            </select>
+          </div>
+          <div class="control-group" id="localUrlGroup">
+            <label class="control-label" for="localEndpoint">Địa chỉ Local Engine</label>
+            <input type="url" id="localEndpoint" value="http://127.0.0.1:8000" />
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="chunkLimit">Độ dài mỗi đoạn tự chia (ký tự)</label>
+            <select id="chunkLimit">
+              <option value="250">250 ký tự</option>
+              <option value="400" selected>400 ký tự (Khuyên dùng)</option>
+              <option value="700">700 ký tự</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="mp3Bitrate">Chất lượng MP3</label>
+            <select id="mp3Bitrate">
+              <option value="128">128 kbps</option>
+              <option value="192" selected>192 kbps</option>
+              <option value="256">256 kbps</option>
+              <option value="320">320 kbps</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="btnSaveSettings">💾 Lưu cài đặt</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>📜 Giấy phép & Mã nguồn</span></div>
+          <p style="font-size:14px; color:var(--text-muted); margin-bottom:10px;">
+            <strong>Kai Tồ TTS</strong> — Một ứng dụng sử dụng công nghệ <strong>VieNeu-TTS</strong>.
+          </p>
+          <p style="font-size:13px; color:var(--text-muted); line-height:1.7;">
+            • Mã nguồn gốc VieNeu-TTS thuộc dự án <code>pnnbao97/VieNeu-TTS</code> (giấy phép Apache License 2.0).<br />
+            • Ứng dụng được phát triển độc lập bởi Kai Tồ Review, không mạo danh sản phẩm chính thức của bên thứ ba.<br />
+            • Dữ liệu văn bản chỉ xử lý cục bộ, không gửi lên máy chủ bên ngoài.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3 id="modalTitle">Thông báo</h3>
+      <p id="modalMsg" style="font-size:14px; color:var(--text-muted); margin-bottom:12px;"></p>
+      <div class="btn-row">
+        <button class="btn btn-sm" id="btnToggleDetail" style="display:none;">Xem chi tiết lỗi</button>
+        <button class="btn btn-primary btn-sm" id="btnCloseModal" style="margin-left:auto;">Đóng</button>
+      </div>
+      <pre id="modalDetail"></pre>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_HISTORY = "kaito_tts_history_v1";
+    const STORAGE_SETTINGS = "kaito_tts_settings_v2";
+    const MAX_CHARS = 10000;
+
+    let voices = [];
+    let localVoices = [];
+    let isSpeaking = false;
+    let isPaused = false;
+    let stopRequested = false;
+    let lastLocalBlobUrl = null;
+    let lastLocalExt = "wav";
+    let lastGeneratedText = "";
+    let lastBatchBlobUrl = null;
+
+    // SRT state
+    let srtItems = [];
+    let srtFileName = "KaiToTTS_SRT";
+    let activeSrtJobId = null;
+    let srtPollTimer = null;
+    let lastSrtBlobUrl = null;
+    let lastSrtExt = "mp3";
+
+    let settings = loadSettings();
+    let batchSegments = [
+      "Xin chào các bạn, chào mừng đã quay trở lại với kênh Kai Tồ Review.",
+      "Hôm nay chúng ta cùng trải nghiệm giọng đọc VieNeu TTS chạy trực tiếp trên máy tính."
+    ];
+
+    function loadSettings() {
+      try {
+        return Object.assign(
+          { mode: "local", endpoint: "http://127.0.0.1:8000", chunkLimit: 400, bitrate: 192 },
+          JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || "{}")
+        );
+      } catch {
+        return { mode: "local", endpoint: "http://127.0.0.1:8000", chunkLimit: 400, bitrate: 192 };
+      }
+    }
+
+    function showModal(title, msg, detail = "") {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalMsg").textContent = msg;
+      const pre = document.getElementById("modalDetail");
+      const btnDetail = document.getElementById("btnToggleDetail");
+      pre.textContent = detail;
+      pre.classList.remove("show");
+      btnDetail.style.display = detail ? "inline-flex" : "none";
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    document.getElementById("btnToggleDetail").onclick = () => document.getElementById("modalDetail").classList.toggle("show");
+    document.getElementById("btnCloseModal").onclick = () => document.getElementById("modalBackdrop").classList.remove("open");
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+      if (tabName === "history") renderHistory();
+      if (tabName === "batch") renderBatch();
+      if (tabName === "srt") updateMeta();
+    }
+    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    // ====== SRT PARSER ======
+    function parseTimeToMs(h, m, s, ms) {
+      const msNorm = parseInt(String(ms).padEnd(3, "0").slice(0, 3), 10);
+      return ((parseInt(h, 10) * 3600) + (parseInt(m, 10) * 60) + parseInt(s, 10)) * 1000 + msNorm;
+    }
+
+    function formatMsShort(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const tenths = Math.floor((ms % 1000) / 100);
+      const base = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${tenths}`;
+      return h > 0 ? `${h}:${base}` : base;
+    }
+
+    function parseSRT(content) {
+      const cleaned = content.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+      if (!cleaned) return [];
+      const blocks = cleaned.split(/\n\s*\n/);
+      const results = [];
+      const timeRegex = /(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})/;
+
+      for (const block of blocks) {
+        const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+        if (!lines.length) continue;
+
+        let timeLineIdx = lines.findIndex(l => timeRegex.test(l));
+        if (timeLineIdx === -1) continue;
+
+        const m = lines[timeLineIdx].match(timeRegex);
+        const start_ms = parseTimeToMs(m[1], m[2], m[3], m[4]);
+        const end_ms = parseTimeToMs(m[5], m[6], m[7], m[8]);
+
+        const textLines = lines.slice(timeLineIdx + 1)
+          .join(" ")
+          .replace(/<[^>]+>/g, "")
+          .replace(/\{[^}]+\}/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (!textLines) continue;
+        results.push({ index: results.length + 1, start_ms, end_ms, text: textLines });
+      }
+      return results;
+    }
+
+    // ====== SMART CHUNKER ======
+    const SPLIT_REGEXES = [/(?<=\n)\s*/, /(?<=\.)\s+/, /(?<=\?)\s+/, /(?<=!)\s+/, /(?<=,)\s+/, /\s+/];
+    function splitRecursive(text, maxLen, level = 0) {
+      const cleaned = text.trim();
+      if (!cleaned) return [];
+      if (cleaned.length <= maxLen) return [cleaned];
+      if (level >= SPLIT_REGEXES.length) {
+        const out = [];
+        for (let i = 0; i < cleaned.length; i += maxLen) out.push(cleaned.slice(i, i + maxLen));
+        return out;
+      }
+      const parts = cleaned.split(SPLIT_REGEXES[level]).map(s => s.trim()).filter(Boolean);
+      if (parts.length <= 1) return splitRecursive(cleaned, maxLen, level + 1);
+
+      const chunks = [];
+      let current = "";
+      const joiner = level === 0 ? "\n" : " ";
+      for (const part of parts) {
+        if (part.length > maxLen) {
+          if (current) { chunks.push(current); current = ""; }
+          chunks.push(...splitRecursive(part, maxLen, level + 1));
+          continue;
+        }
+        const candidate = current ? current + joiner + part : part;
+        if (candidate.length <= maxLen) current = candidate;
+        else { if (current) chunks.push(current); current = part; }
+      }
+      if (current) chunks.push(current);
+      return chunks;
+    }
+    function smartSplitText(text, maxLen) {
+      return splitRecursive(text.replace(/\r\n/g, "\n").replace(/\r/g, "\n"), maxLen, 0);
+    }
+
+    // ====== VOICES ======
+    async function populateVoices() {
+      const select = document.getElementById("voiceSelect");
+      const banner = document.getElementById("engineBanner");
+      const showAllWrap = document.getElementById("showAllWrap");
+      select.innerHTML = "";
+
+      if (settings.mode === "local") {
+        showAllWrap.style.display = "none";
+        const base = settings.endpoint.replace(/\/$/, "");
+        try {
+          const [healthRes, voiceRes] = await Promise.all([
+            fetch(`${base}/api/health`),
+            fetch(`${base}/api/voices`)
+          ]);
+          if (!voiceRes.ok) throw new Error("HTTP " + voiceRes.status);
+          const hData = healthRes.ok ? await healthRes.json() : {};
+          const vData = await voiceRes.json();
+          localVoices = vData.voices || [];
+
+          if (!localVoices.length) {
+            select.innerHTML = `<option value="">Dùng giọng mặc định của VieNeu-TTS</option>`;
+          } else {
+            localVoices.forEach(v => {
+              const opt = document.createElement("option");
+              opt.value = v.id;
+              opt.textContent = v.label && v.label !== v.id ? `${v.label} (${v.id})` : v.id;
+              select.appendChild(opt);
+            });
+          }
+
+          banner.className = "notice ok";
+          banner.innerHTML = `✅ Đã kết nối <strong>${escapeHtml(hData.engine || "VieNeu-TTS Local")}</strong> (${localVoices.length} giọng thật) — ${hData.ffmpeg ? "Hỗ trợ xuất MP3 & WAV" : "Đang xuất WAV gốc 48kHz"}.`;
+          updateMeta();
+          return;
+        } catch (err) {
+          localVoices = [];
+          select.innerHTML = `<option value="">Chưa kết nối được máy tính</option>`;
+          banner.className = "notice warn";
+          banner.innerHTML = `⚠️ Chưa kết nối được tới <code>${escapeHtml(base)}</code>. Hãy mở file <code>chay_kaito_tts.bat</code> trên máy tính rồi bấm nút <strong>↻ Tải lại</strong>.`;
+          updateMeta();
+          return;
+        }
+      }
+
+      showAllWrap.style.display = "flex";
+      const showAll = document.getElementById("showAllVoices").checked;
+      voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      const viVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith("vi"));
+      const list = showAll ? voices : (viVoices.length ? viVoices : voices);
+      list.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = String(voices.indexOf(v));
+        opt.textContent = `${v.name} (${v.lang})`;
+        select.appendChild(opt);
+      });
+      banner.className = "notice";
+      banner.innerHTML = `Đang chạy chế độ <strong>Trình duyệt</strong>. Muốn dùng giọng AI <strong>VieNeu-TTS</strong> & đọc file SRT, chọn lại <strong>VieNeu-TTS Local</strong> trong Cài đặt.`;
+      updateMeta();
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => { if (settings.mode === "browser") populateVoices(); };
+    }
+    document.getElementById("showAllVoices").onchange = populateVoices;
+    document.getElementById("btnReloadVoices").onclick = populateVoices;
+
+    function getSelectedVoiceInfo() {
+      const sel = document.getElementById("voiceSelect");
+      if (settings.mode === "local") {
+        const found = localVoices.find(v => v.id === sel.value);
+        return found ? { id: found.id, name: found.label || found.id } : { id: sel.value || null, name: sel.value || "Mặc định VieNeu" };
+      }
+      const idx = parseInt(sel.value, 10);
+      const v = Number.isInteger(idx) && voices[idx] ? voices[idx] : null;
+      return { voiceObj: v, name: v ? v.name : "Mặc định" };
+    }
+
+    const mainTextEl = document.getElementById("mainText");
+    const speedRange = document.getElementById("speedRange");
+    const volumeRange = document.getElementById("volumeRange");
+    const audioEl = document.getElementById("localAudioPlayer");
+
+    audioEl.addEventListener("loadedmetadata", () => {
+      const s = Math.round(audioEl.duration || 0);
+      document.getElementById("metaDuration").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    });
+
+    function updateMeta() {
+      const len = mainTextEl.value.length;
+      const counter = document.getElementById("charCounter");
+      counter.textContent = `${len.toLocaleString("vi-VN")} / ${MAX_CHARS.toLocaleString("vi-VN")} ký tự`;
+      counter.className = len > MAX_CHARS ? "badge warn" : "badge";
+      const vName = getSelectedVoiceInfo().name;
+      document.getElementById("metaVoice").textContent = vName;
+      document.getElementById("srtCurrentVoice").textContent = `${vName} (${parseFloat(speedRange.value).toFixed(1)}x)`;
+      document.getElementById("metaSpeed").textContent = `${parseFloat(speedRange.value).toFixed(1)}x`;
+    }
+
+    mainTextEl.addEventListener("input", updateMeta);
+    document.getElementById("voiceSelect").addEventListener("change", updateMeta);
+    speedRange.addEventListener("input", () => {
+      document.getElementById("speedValue").textContent = `${parseFloat(speedRange.value).toFixed(1)}x`;
+      updateMeta();
+    });
+    volumeRange.addEventListener("input", () => {
+      document.getElementById("volumeValue").textContent = `${Math.round(parseFloat(volumeRange.value) * 100)}%`;
+      audioEl.volume = parseFloat(volumeRange.value);
+    });
+
+    // Nạp nhanh file .TXT / .SRT ngay trong tab Studio
+    document.getElementById("btnImportTextFile").onclick = () => document.getElementById("studioFileInput").click();
+    document.getElementById("studioFileInput").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const content = await file.text();
+      if (file.name.toLowerCase().endsWith(".srt")) {
+        const parsed = parseSRT(content);
+        if (!parsed.length) return showModal("File SRT không hợp lệ", "Không đọc được dòng phụ đề nào trong file này.");
+        mainTextEl.value = parsed.map(x => x.text).join("\n");
+      } else {
+        mainTextEl.value = content;
+      }
+      document.getElementById("scriptTitle").value = file.name.replace(/\.(srt|txt)$/i, "");
+      updateMeta();
+      e.target.value = "";
+    };
+
+    document.getElementById("btnClearText").onclick = () => {
+      mainTextEl.value = "";
+      document.getElementById("chunksCard").style.display = "none";
+      updateMeta();
+    };
+    document.getElementById("btnPreviewChunks").onclick = () => {
+      const chunks = smartSplitText(mainTextEl.value, Number(settings.chunkLimit));
+      if (!chunks.length) return showModal("Chưa có văn bản", "Hãy nhập nội dung trước khi xem chia đoạn.");
+      document.getElementById("chunksList").innerHTML = chunks.map((c, i) => `
+        <div class="chunk-item">
+          <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:4px;">Đoạn ${i + 1} (${c.length} ký tự)</div>
+          <div style="font-size:14px;">${escapeHtml(c)}</div>
+        </div>
+      `).join("");
+      document.getElementById("chunksCard").style.display = "block";
+    };
+    document.getElementById("btnCloseChunks").onclick = () => document.getElementById("chunksCard").style.display = "none";
+    document.getElementById("btnSendToBatch").onclick = () => {
+      const chunks = smartSplitText(mainTextEl.value, Number(settings.chunkLimit));
+      if (!chunks.length) return showModal("Chưa có văn bản", "Hãy nhập nội dung trước.");
+      batchSegments = chunks;
+      switchTab("batch");
+    };
+
+    // ====== SRT TAB LOGIC ======
+    const srtDropzone = document.getElementById("srtDropzone");
+    const srtFileInput = document.getElementById("srtFileInput");
+
+    srtDropzone.onclick = () => srtFileInput.click();
+    srtDropzone.addEventListener("dragover", (e) => { e.preventDefault(); srtDropzone.classList.add("dragover"); });
+    srtDropzone.addEventListener("dragleave", () => srtDropzone.classList.remove("dragover"));
+    srtDropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      srtDropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) handleSrtFile(e.dataTransfer.files[0]);
+    });
+    srtFileInput.onchange = (e) => {
+      if (e.target.files[0]) handleSrtFile(e.target.files[0]);
+      e.target.value = "";
+    };
+
+    async function handleSrtFile(file) {
+      if (!file.name.toLowerCase().endsWith(".srt")) {
+        return showModal("Sai định dạng file", "Vui lòng chọn file có đuôi .srt.");
+      }
+      const content = await file.text();
+      const parsed = parseSRT(content);
+      if (!parsed.length) {
+        return showModal("Không đọc được file SRT", "File trống hoặc sai cấu trúc mốc thời gian 00:00:00,000 --> 00:00:02,000.");
+      }
+      srtItems = parsed;
+      srtFileName = file.name.replace(/\.srt$/i, "");
+      renderSrtList();
+    }
+
+    function renderSrtList() {
+      const wrap = document.getElementById("srtEditorWrap");
+      const badge = document.getElementById("srtSummaryBadge");
+      const list = document.getElementById("srtList");
+
+      if (!srtItems.length) {
+        wrap.style.display = "none";
+        badge.textContent = "Chưa chọn file";
+        return;
+      }
+
+      const lastEnd = srtItems[srtItems.length - 1].end_ms || 0;
+      badge.textContent = `${srtItems.length} câu • Tổng ${formatMsShort(lastEnd)}`;
+      wrap.style.display = "block";
+
+      list.innerHTML = srtItems.map((it, i) => `
+        <div class="srt-row">
+          <strong>#${i + 1}</strong>
+          <span class="srt-time">${formatMsShort(it.start_ms)} → ${formatMsShort(it.end_ms)}</span>
+          <input type="text" value="${escapeAttr(it.text)}" oninput="updateSrtLine(${i}, this.value)" />
+          <button class="btn btn-sm btn-danger" style="padding:6px 8px;" onclick="removeSrtLine(${i})" title="Xóa câu này">✕</button>
+        </div>
+      `).join("");
+    }
+    window.updateSrtLine = (i, val) => { srtItems[i].text = val; };
+    window.removeSrtLine = (i) => { srtItems.splice(i, 1); renderSrtList(); };
+
+    document.getElementById("btnClearSrt").onclick = () => {
+      srtItems = [];
+      renderSrtList();
+      document.getElementById("srtResultCard").style.display = "none";
+    };
+    document.getElementById("btnSrtToStudio").onclick = () => {
+      if (!srtItems.length) return;
+      mainTextEl.value = srtItems.map(x => x.text).join("\n");
+      document.getElementById("scriptTitle").value = srtFileName;
+      updateMeta();
+      switchTab("studio");
+    };
+
+    document.getElementById("srtMode").onchange = (e) => {
+      const isSync = e.target.value === "sync";
+      document.getElementById("srtAutoFitWrap").style.display = isSync ? "block" : "none";
+      document.getElementById("srtPauseWrap").style.display = isSync ? "none" : "block";
+    };
+
+    function setSrtProgress(show, pct = 0, text = "", line = "") {
+      document.getElementById("srtProgressBox").classList.toggle("show", show);
+      document.getElementById("srtProgressPercent").textContent = `${pct}%`;
+      document.getElementById("srtProgressFill").style.width = `${pct}%`;
+      document.getElementById("srtProgressText").textContent = text;
+      document.getElementById("srtProgressLine").textContent = line;
+    }
+
+    document.getElementById("btnRunSrt").onclick = async () => {
+      if (!srtItems.length) return showModal("Chưa có file SRT", "Hãy chọn file .srt trước khi tạo audio.");
+      if (settings.mode !== "local") {
+        return showModal("Cần VieNeu-TTS Local", "Chức năng đọc và ghép file SRT cần bật chế độ VieNeu-TTS Local và chạy chay_kaito_tts.bat trên máy tính.");
+      }
+
+      const base = settings.endpoint.replace(/\/$/, "");
+      const runBtn = document.getElementById("btnRunSrt");
+      const cancelBtn = document.getElementById("btnCancelSrt");
+      runBtn.disabled = true;
+      cancelBtn.style.display = "inline-flex";
+      document.getElementById("srtResultCard").style.display = "none";
+      setSrtProgress(true, 1, `Đang gửi ${srtItems.length} câu tới VieNeu-TTS...`, "");
+
+      try {
+        const startRes = await fetch(`${base}/api/srt/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: srtItems.map((it, idx) => ({
+              index: idx + 1,
+              start_ms: it.start_ms,
+              end_ms: it.end_ms,
+              text: it.text
+            })),
+            voice: getSelectedVoiceInfo().id,
+            speed: parseFloat(speedRange.value),
+            mode: document.getElementById("srtMode").value,
+            auto_fit: document.getElementById("srtAutoFit").checked,
+            pause_seconds: parseFloat(document.getElementById("srtPause").value),
+            format: document.getElementById("srtFormat").value,
+            bitrate: Number(settings.bitrate)
+          })
+        });
+        if (!startRes.ok) throw new Error(`HTTP ${startRes.status}: ${await startRes.text()}`);
+        const { job_id } = await startRes.json();
+        activeSrtJobId = job_id;
+
+        if (srtPollTimer) clearInterval(srtPollTimer);
+        srtPollTimer = setInterval(async () => {
+          try {
+            const stRes = await fetch(`${base}/api/srt/status/${job_id}`);
+            if (!stRes.ok) throw new Error("Mất kết nối tới server.");
+            const st = await stRes.json();
+
+            if (st.status === "running") {
+              setSrtProgress(
+                true,
+                st.percent,
+                `Đang tạo câu ${st.current} / ${st.total}...`,
+                st.current_text || ""
+              );
+              return;
+            }
+
+            clearInterval(srtPollTimer);
+            srtPollTimer = null;
+            runBtn.disabled = false;
+            cancelBtn.style.display = "none";
+
+            if (st.status === "cancelled") {
+              setSrtProgress(false);
+              showModal("Đã hủy", "Tiến trình đọc file SRT đã được dừng lại.");
+              return;
+            }
+
+            if (st.status === "error") {
+              setSrtProgress(false);
+              showModal("Không thể đọc file SRT.", "Đã xảy ra lỗi khi tạo giọng.", st.error || "");
+              return;
+            }
+
+            if (st.status === "done") {
+              setSrtProgress(true, 100, `Hoàn tất ${st.total} / ${st.total} câu!`, "Đang nạp file audio...");
+              const fileRes = await fetch(`${base}/api/srt/result/${job_id}`);
+              const actualFmt = (fileRes.headers.get("X-Actual-Format") || st.actual_format || "mp3").toLowerCase();
+              const blob = await fileRes.blob();
+              if (lastSrtBlobUrl) URL.revokeObjectURL(lastSrtBlobUrl);
+              lastSrtBlobUrl = URL.createObjectURL(blob);
+              lastSrtExt = actualFmt;
+
+              const srtAudio = document.getElementById("srtAudioPlayer");
+              srtAudio.src = lastSrtBlobUrl;
+              document.getElementById("srtResultBadge").textContent = `Hoàn tất (${actualFmt.toUpperCase()})`;
+              document.getElementById("srtResultCard").style.display = "block";
+              srtAudio.play();
+            }
+          } catch (pollErr) {
+            clearInterval(srtPollTimer);
+            srtPollTimer = null;
+            runBtn.disabled = false;
+            cancelBtn.style.display = "none";
+            setSrtProgress(false);
+            showModal("Mất kết nối Local Engine", "Kiểm tra lại cửa sổ chay_kaito_tts.bat trên máy tính.", String(pollErr));
+          }
+        }, 700);
+      } catch (err) {
+        runBtn.disabled = false;
+        cancelBtn.style.display = "none";
+        setSrtProgress(false);
+        showModal("Không thể bắt đầu đọc SRT", "Hãy kiểm tra cửa sổ chay_kaito_tts.bat đã được khởi động lại với bản server.py mới chưa.", String(err));
+      }
+    };
+
+    document.getElementById("btnCancelSrt").onclick = async () => {
+      if (!activeSrtJobId) return;
+      const base = settings.endpoint.replace(/\/$/, "");
+      try { await fetch(`${base}/api/srt/cancel/${activeSrtJobId}`, { method: "POST" }); } catch {}
+    };
+
+    document.getElementById("btnDownloadSrtAudio").onclick = () => {
+      if (!lastSrtBlobUrl) return;
+      const safeName = srtFileName.replace(/[<>:"/\\|?*]+/g, "").replace(/\s+/g, "_").slice(0, 60) || "KaiToTTS_SRT";
+      const a = document.createElement("a");
+      a.href = lastSrtBlobUrl;
+      a.download = `${safeName}.${lastSrtExt}`;
+      a.click();
+    };
+
+    // ====== STUDIO SPEECH CORE ======
+    function setProgress(show, percent = 0, text = "") {
+      document.getElementById("progressBox").classList.toggle("show", show);
+      document.getElementById("progressPercent").textContent = `${percent}%`;
+      document.getElementById("progressFill").style.width = `${percent}%`;
+      document.getElementById("progressText").textContent = text;
+    }
+    function setPlayerState(text, type = "ok") {
+      const el = document.getElementById("playerState");
+      el.textContent = text;
+      el.className = "badge " + type;
+    }
+    function stopAllSpeech() {
+      stopRequested = true; isSpeaking = false; isPaused = false;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      audioEl.pause(); audioEl.currentTime = 0;
+      document.getElementById("btnGenerate").disabled = false;
+      setPlayerState("Đã dừng", "warn");
+      setProgress(false);
+    }
+
+    async function callLocalTTS(text, format = "mp3", autoPlay = true) {
+      stopAllSpeech();
+      const chunks = smartSplitText(text, Number(settings.chunkLimit));
+      document.getElementById("btnGenerate").disabled = true;
+      setProgress(true, 35, chunks.length > 1
+        ? `Đang tạo & ghép ${chunks.length} đoạn bằng VieNeu-TTS...`
+        : "VieNeu-TTS trên máy tính đang tạo giọng...");
+      setPlayerState("Đang xử lý", "warn");
+
+      try {
+        const base = settings.endpoint.replace(/\/$/, "");
+        const useBatch = chunks.length > 1;
+        const res = await fetch(`${base}${useBatch ? "/api/batch" : "/api/tts"}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(useBatch ? {
+            segments: chunks,
+            voice: getSelectedVoiceInfo().id,
+            speed: parseFloat(speedRange.value),
+            pause_seconds: 0.3,
+            format,
+            bitrate: Number(settings.bitrate)
+          } : {
+            text: chunks[0],
+            voice: getSelectedVoiceInfo().id,
+            speed: parseFloat(speedRange.value),
+            format,
+            bitrate: Number(settings.bitrate)
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+
+        const actualFmt = (res.headers.get("X-Actual-Format") || format).toLowerCase();
+        const blob = await res.blob();
+        if (lastLocalBlobUrl) URL.revokeObjectURL(lastLocalBlobUrl);
+        lastLocalBlobUrl = URL.createObjectURL(blob);
+        lastLocalExt = actualFmt;
+        lastGeneratedText = text;
+
+        audioEl.src = lastLocalBlobUrl;
+        audioEl.style.display = "block";
+        audioEl.volume = parseFloat(volumeRange.value);
+        if (autoPlay) audioEl.play();
+
+        document.getElementById("metaFormat").textContent = actualFmt.toUpperCase();
+        setProgress(true, 100, `Hoàn tất (${actualFmt.toUpperCase()})!`);
+        setPlayerState("Sẵn sàng", "ok");
+        return { url: lastLocalBlobUrl, ext: actualFmt };
+      } catch (err) {
+        showModal("Không thể tạo giọng.", "Hãy kiểm tra cửa sổ đen chay_kaito_tts.bat trên máy tính xem còn đang mở không.", String(err));
+        setPlayerState("Lỗi", "warn");
+        setProgress(false);
+        return null;
+      } finally {
+        document.getElementById("btnGenerate").disabled = false;
+      }
+    }
+
+    function speakBrowserText(text) {
+      if (!("speechSynthesis" in window)) return showModal("Không hỗ trợ", "Hãy mở bằng Edge hoặc Chrome.");
+      stopAllSpeech();
+      const chunks = smartSplitText(text, Number(settings.chunkLimit));
+      stopRequested = false; isSpeaking = true;
+      const { voiceObj } = getSelectedVoiceInfo();
+      let i = 0;
+      function next() {
+        if (stopRequested || i >= chunks.length) { isSpeaking = false; setPlayerState("Hoàn tất", "ok"); return; }
+        const u = new SpeechSynthesisUtterance(chunks[i]);
+        if (voiceObj) u.voice = voiceObj;
+        u.lang = voiceObj ? voiceObj.lang : "vi-VN";
+        u.rate = parseFloat(speedRange.value);
+        u.volume = parseFloat(volumeRange.value);
+        u.onend = () => { i++; next(); };
+        window.speechSynthesis.speak(u);
+      }
+      setPlayerState("Đang đọc", "ok");
+      next();
+    }
+
+    function downloadBlobUrl(url, ext) {
+      const title = document.getElementById("scriptTitle").value.trim();
+      const safeName = title
+        ? title.replace(/[<>:"/\\|?*]+/g, "").replace(/\s+/g, "_").slice(0, 60)
+        : `KaiToTTS_${new Date().toISOString().slice(0, 10)}_001`;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${safeName}.${ext}`;
+      a.click();
+    }
+
+    document.getElementById("btnGenerate").onclick = () => {
+      const text = mainTextEl.value.trim();
+      if (!text) return showModal("Thiếu nội dung", "Vui lòng nhập văn bản tiếng Việt trước khi tạo giọng.");
+      if (text.length > MAX_CHARS) return showModal("Văn bản quá dài", `Tối đa ${MAX_CHARS.toLocaleString("vi-VN")} ký tự mỗi lần hoặc tách sang tab Nhiều đoạn.`);
+      saveToHistory(text);
+      if (settings.mode === "local") callLocalTTS(text, "mp3", true);
+      else speakBrowserText(text);
+    };
+
+    document.getElementById("btnTestVoice").onclick = () => {
+      const sample = "Xin chào, đây là giọng đọc thử nghiệm của Kai Tồ TTS.";
+      if (settings.mode === "local") callLocalTTS(sample, "wav", true);
+      else speakBrowserText(sample);
+    };
+
+    document.getElementById("btnPlay").onclick = () => {
+      if (settings.mode === "local" && lastLocalBlobUrl) return audioEl.play();
+      if (isPaused && "speechSynthesis" in window) { window.speechSynthesis.resume(); isPaused = false; return; }
+      document.getElementById("btnGenerate").click();
+    };
+    document.getElementById("btnPause").onclick = () => {
+      if (settings.mode === "local" && lastLocalBlobUrl) return audioEl.pause();
+      if ("speechSynthesis" in window && isSpeaking) { window.speechSynthesis.pause(); isPaused = true; }
+    };
+    document.getElementById("btnStop").onclick = stopAllSpeech;
+
+    async function handleExport(ext) {
+      if (settings.mode !== "local") return showModal("Cần VieNeu-TTS Local", "Hãy bật chế độ VieNeu-TTS Local trong Cài đặt để xuất file.");
+      if (lastLocalBlobUrl && lastLocalExt === ext) return downloadBlobUrl(lastLocalBlobUrl, ext);
+      const text = mainTextEl.value.trim() || lastGeneratedText;
+      if (!text) return showModal("Chưa có nội dung", "Hãy nhập chữ và tạo giọng trước khi xuất file.");
+      const res = await callLocalTTS(text, ext, false);
+      if (res) downloadBlobUrl(res.url, res.ext);
+    }
+    document.getElementById("btnExportMp3").onclick = () => handleExport("mp3");
+    document.getElementById("btnExportWav").onclick = () => handleExport("wav");
+
+    // ====== BATCH ======
+    function renderBatch() {
+      document.getElementById("batchStatus").textContent = `${batchSegments.length} đoạn`;
+      document.getElementById("batchContainer").innerHTML = batchSegments.map((seg, i) => `
+        <div class="batch-item">
+          <div class="batch-header">
+            <span>Đoạn ${i + 1}</span>
+            <button class="btn btn-sm btn-danger" onclick="removeBatch(${i})">Xóa</button>
+          </div>
+          <textarea oninput="updateBatch(${i}, this.value)">${escapeHtml(seg)}</textarea>
+        </div>
+      `).join("");
+    }
+    window.updateBatch = (i, val) => { batchSegments[i] = val; };
+    window.removeBatch = (i) => { batchSegments.splice(i, 1); renderBatch(); };
+    document.getElementById("btnAddBatch").onclick = () => { batchSegments.push(""); renderBatch(); };
+    document.getElementById("btnBatchStop").onclick = stopAllSpeech;
+
+    document.getElementById("btnBatchRun").onclick = async () => {
+      const clean = batchSegments.map(s => s.trim()).filter(Boolean);
+      if (!clean.length) return showModal("Danh sách trống", "Hãy thêm ít nhất một đoạn văn bản.");
+      if (settings.mode !== "local") return showModal("Cần VieNeu-TTS Local", "Chế độ ghép file nhiều đoạn hoạt động với VieNeu-TTS Local.");
+
+      const statusEl = document.getElementById("batchStatus");
+      const btn = document.getElementById("btnBatchRun");
+      btn.disabled = true;
+      statusEl.textContent = `Đang tạo & ghép ${clean.length} đoạn...`;
+      try {
+        const base = settings.endpoint.replace(/\/$/, "");
+        const res = await fetch(`${base}/api/batch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            segments: clean,
+            voice: getSelectedVoiceInfo().id,
+            speed: parseFloat(speedRange.value),
+            pause_seconds: parseFloat(document.getElementById("pauseSelect").value),
+            format: "mp3",
+            bitrate: Number(settings.bitrate)
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        const actualFmt = (res.headers.get("X-Actual-Format") || "wav").toLowerCase();
+        const blob = await res.blob();
+        if (lastBatchBlobUrl) URL.revokeObjectURL(lastBatchBlobUrl);
+        lastBatchBlobUrl = URL.createObjectURL(blob);
+        audioEl.src = lastBatchBlobUrl;
+        audioEl.style.display = "block";
+        audioEl.play();
+        downloadBlobUrl(lastBatchBlobUrl, actualFmt);
+        statusEl.textContent = `Hoàn tất & đã tải file ghép (.${actualFmt})`;
+      } catch (err) {
+        statusEl.textContent = "Lỗi khi ghép đoạn";
+        showModal("Không thể ghép audio.", "Kiểm tra lại cửa sổ chay_kaito_tts.bat trên máy tính.", String(err));
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    // ====== HISTORY ======
+    function getHistory() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]"); } catch { return []; }
+    }
+    function saveToHistory(text) {
+      const items = getHistory();
+      items.unshift({
+        id: Date.now(), text: text.slice(0, 500), fullText: text,
+        voice: getSelectedVoiceInfo().name,
+        speed: parseFloat(speedRange.value).toFixed(1) + "x",
+        time: new Date().toLocaleString("vi-VN")
+      });
+      localStorage.setItem(STORAGE_HISTORY, JSON.stringify(items.slice(0, 30)));
+    }
+    function renderHistory() {
+      const items = getHistory();
+      const el = document.getElementById("historyList");
+      if (!items.length) { el.innerHTML = `<p style="font-size:14px; color:var(--text-muted);">Chưa có lịch sử tạo giọng nào.</p>`; return; }
+      el.innerHTML = items.map(it => `
+        <div class="history-item">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+            <span>🎙️ <strong>${escapeHtml(it.voice)}</strong> • ${it.speed}</span>
+            <span>${it.time}</span>
+          </div>
+          <p style="font-size:14px; margin-bottom:10px;">${escapeHtml(it.text)}${it.fullText.length > 500 ? "..." : ""}</p>
+          <div class="btn-row">
+            <button class="btn btn-sm" onclick="reuseHistory(${it.id})">▶ Nạp lại vào Studio</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteHistory(${it.id})">Xóa</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    window.reuseHistory = (id) => {
+      const item = getHistory().find(x => x.id === id);
+      if (!item) return;
+      mainTextEl.value = item.fullText; updateMeta(); switchTab("studio");
+    };
+    window.deleteHistory = (id) => {
+      localStorage.setItem(STORAGE_HISTORY, JSON.stringify(getHistory().filter(x => x.id !== id)));
+      renderHistory();
+    };
+    document.getElementById("btnClearHistory").onclick = () => { localStorage.removeItem(STORAGE_HISTORY); renderHistory(); };
+
+    // ====== SETTINGS ======
+    function syncSettingsUI() {
+      document.getElementById("engineMode").value = settings.mode;
+      document.getElementById("localEndpoint").value = settings.endpoint;
+      document.getElementById("chunkLimit").value = String(settings.chunkLimit);
+      document.getElementById("mp3Bitrate").value = String(settings.bitrate);
+      document.getElementById("localUrlGroup").style.display = settings.mode === "local" ? "block" : "none";
+      populateVoices();
+    }
+    document.getElementById("engineMode").onchange = (e) => {
+      document.getElementById("localUrlGroup").style.display = e.target.value === "local" ? "block" : "none";
+    };
+    document.getElementById("btnSaveSettings").onclick = () => {
+      settings = {
+        mode: document.getElementById("engineMode").value,
+        endpoint: document.getElementById("localEndpoint").value.trim() || "http://127.0.0.1:8000",
+        chunkLimit: Number(document.getElementById("chunkLimit").value),
+        bitrate: Number(document.getElementById("mp3Bitrate").value)
+      };
+      localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+      syncSettingsUI();
+      showModal("Đã lưu cài đặt", "Cấu hình KAI TỒ TTS đã được lưu.");
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    syncSettingsUI();
+    renderBatch();
+  </script>
+</body>
+</html>
